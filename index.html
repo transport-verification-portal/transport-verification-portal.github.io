@@ -539,17 +539,25 @@ function formatDurationOnly(value) {
 
 function calculateDispatchEndTime(dispatch) {
   const startValue = fieldValue(dispatch, [
+    "travellingDate", "Travelling Date",
     "dispatchStartTime", "dispatchDateTime", "startTime", "Dispatch Start Time"
   ]);
 
-  // The sheet's Duration field is the source of truth for elapsed travel time.
-  // Check it before routeDuration, which may contain a rounded/older value.
+  // Required Time may contain the exact expiry date/time in brackets.
+  // Prefer that supplied value over calculating an expiry from the duration.
   const durationValue = fieldValue(dispatch, [
     "duration", "Duration", "travelDuration", "Travel Duration",
     "routeDuration", "Route Duration",
     "requiredTime", "required_time", "Required Time"
   ]);
 
+  const suppliedExpiry = extractExpiryDateTime(durationValue);
+  if (show(suppliedExpiry)) {
+    return formatPermitDateTime(suppliedExpiry);
+  }
+
+  // Fall back to start time + duration only when no explicit bracketed
+  // expiry date/time is available in the permit data.
   const startMs = parseExpiryDate(startValue);
   const durationMs = parseDurationMilliseconds(durationValue);
 
@@ -625,7 +633,13 @@ const routeContent = dispatch.routeMapUrl
         detail("Vehicle Registration",vehicle,"highlight"), detail("Vehicle Type",vehicleType), detail("Driver Name",driver),
         detail("Driver Phone",phone), detail("Driver License No",license), detail("Travel Via Route",via),
         dispatchTimeGroup(
-          fieldValue(dispatch, ["dispatchStartTime","dispatchDateTime","startTime","Dispatch Start Time"]),
+          // Dispatch Start Time must come only from Sheet2!D18 (Travelling Date).
+          // Do not fall back to dispatchDateTime, which is the separate G5 value.
+          formatPermitDateTime(
+            dispatch.travellingDate ||
+            dispatch["Travelling Date"] ||
+            ""
+          ),
           calculateDispatchEndTime(dispatch)
         )
       ],true)}
