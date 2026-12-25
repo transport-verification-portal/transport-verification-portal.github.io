@@ -179,6 +179,32 @@ header{background:linear-gradient(112deg,#203f86 0%,#102a5b 100%);color:#fff;box
 .state{padding:35px 18px;text-align:center;font-size:14px;color:#526174;line-height:1.7}
 .status.valid{background:linear-gradient(112deg,#13834d 0%,#08613d 100%);border-color:#39a875}.status.expired{background:linear-gradient(112deg,#e77a08 0%,#c65a00 100%);border-color:#ef9b36}
 .status.unknown{background:linear-gradient(112deg,#64748b 0%,#475569 100%);border-color:#94a3b8}
+/* Dynamic dispatch status badge and timer — isolated UI overrides */
+.status.valid .pill{
+  background:#075c38;
+  color:#ecfdf5;
+  border:2px solid #22c55e;
+  box-sizing:border-box;
+}
+.status.expired .pill{
+  background:#873c08;
+  color:#fff7ed;
+  border:2px solid #fb923c;
+  box-sizing:border-box;
+}
+.status.valid .expiry{
+  background:#075c38;
+  border:1px solid #32a36d;
+  color:#ffffff;
+}
+.status.valid .expiry .pulse{background:#6ee7b7}
+.status.expired .expiry{
+  background:#873c08;
+  border:1px solid #ed963c;
+  color:#ffffff;
+}
+.status.expired .expiry .pulse{background:#fdba74}
+
 @media(max-width:760px){
   /* Match client mobile design: hide Active / Click to View badges, keep chevron visible. */
   .accordion-state{display:none!important}
@@ -576,16 +602,19 @@ function parseDurationMilliseconds(value) {
 
 function startExpiryTimer(dispatch) {
   const el = document.getElementById("expiryTimer");
-  if (!el) return;
+  const card = document.querySelector(".status");
+  const label = document.getElementById("dispatchStatusLabel");
+  const verifiedLabel = document.getElementById("dispatchVerifiedLabel");
+  if (!el || !card) return;
 
-  // Calculate the expiry from the actual dispatch start date/time plus the
-  // duration stored in Required Time (for example, "2.5 hrs (...)").
+  // Calculate expiry from Dispatch Start Time + Required Time.
   const startCandidates = [
     dispatch.dispatchStartTime,
     dispatch.dispatchDateTime,
     dispatch.startTime,
     dispatch["Dispatch Start Time"]
   ];
+
   let dispatchStart = NaN;
   for (const candidate of startCandidates) {
     dispatchStart = parseExpiryDate(candidate);
@@ -601,8 +630,7 @@ function startExpiryTimer(dispatch) {
     ? dispatchStart + durationMs
     : NaN;
 
-  // Fallback to an explicit expiry returned by the API only when the
-  // start-time-plus-duration calculation cannot be made.
+  // Use an explicit expiry value only when start + required duration is unavailable.
   if (!Number.isFinite(expiry)) {
     const expiryCandidates = [
       dispatch.dispatchExpiryTime,
@@ -611,37 +639,53 @@ function startExpiryTimer(dispatch) {
       dispatch.expiryDateTime,
       dispatch.permitExpiryTime,
       dispatch.validUntil,
-      dispatch.validityEndTime
+      dispatch.validityEndTime,
+      dispatch["Dispatch Expiry Time"]
     ];
+
     for (const candidate of expiryCandidates) {
       expiry = parseExpiryDate(candidate);
       if (Number.isFinite(expiry)) break;
     }
   }
 
+  const span = el.querySelector(".timer-text");
+
   const update = () => {
-    const span = el.querySelector(".timer-text");
     if (!Number.isFinite(expiry)) {
       if (span) span.textContent = "⏱️ Expiry time unavailable";
       return;
     }
 
     const diff = expiry - Date.now();
+    const isValid = diff > 0;
+
+    // The same expiry decision controls the heading, card and timer styling.
+    card.classList.remove("valid", "expired", "unknown");
+    card.classList.add(isValid ? "valid" : "expired");
+
+    if (label) {
+      label.textContent = isValid ? "Valid Dispatch" : "Expired Dispatch";
+    }
+    if (verifiedLabel) {
+      verifiedLabel.textContent = "✓ Digitally Verified Record";
+    }
+
     const abs = Math.abs(diff);
     const hours = Math.floor(abs / 3600000);
     const minutes = Math.floor((abs % 3600000) / 60000);
     const seconds = Math.floor((abs % 60000) / 1000);
-    const text = diff >= 0
+
+    const timerText = isValid
       ? `⏱️ Expires in ${hours}h ${minutes}m ${seconds}s`
       : `⏱️ Expired ${hours}h ${minutes}m ${seconds}s ago`;
 
-    if (span) span.textContent = text;
+    if (span) span.textContent = timerText;
   };
 
   update();
   window.setInterval(update, 1000);
 }
-
 function formatDurationOnly(value) {
   const text = show(value);
   if (!text) return "";
@@ -754,8 +798,8 @@ const routeContent = dispatch.routeMapUrl
 
   document.getElementById("content").innerHTML = `
     <div class="status ${statusClass}">
-      <div class="status-top"><span class="pill">${esc(state.label)}</span></div>
-      <div class="verified-label">${state.verified ? "✓ Digitally Verified Record" : "⚠ Verification Status Requires Attention"}</div>
+      <div class="status-top"><span class="pill" id="dispatchStatusLabel">${esc(state.label)}</span></div>
+      <div class="verified-label" id="dispatchVerifiedLabel">${state.verified ? "✓ Digitally Verified Record" : "⚠ Verification Status Requires Attention"}</div>
       <div class="expiry" id="expiryTimer"><i class="pulse"></i><span class="timer-text">⏱️ Expiry time unavailable</span></div>
       <div class="meta">Dispatch slip no:</div><div class="slip">${esc(slip || "—")}</div>
       
