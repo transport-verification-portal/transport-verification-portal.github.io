@@ -543,11 +543,9 @@ function calculateDispatchEndTime(dispatch) {
     "dispatchStartTime", "dispatchDateTime", "startTime", "Dispatch Start Time"
   ]);
 
-  // Required Time may contain the exact expiry date/time in brackets.
-  // Prefer that supplied value over calculating an expiry from the duration.
+  // Required Time is the permit validity value and may contain the exact
+  // expiry date/time in brackets. Never use Route Duration for permit expiry.
   const durationValue = fieldValue(dispatch, [
-    "duration", "Duration", "travelDuration", "Travel Duration",
-    "routeDuration", "Route Duration",
     "requiredTime", "required_time", "Required Time"
   ]);
 
@@ -588,11 +586,10 @@ function render(dispatch) {
   const distance = show(dispatch.totalDistanceKm);
   const travelDate = show(dispatch.travellingDate);
   const requiredTime = show(fieldValue(dispatch, ["requiredTime", "required_time", "Required Time"]));
-  // Prefer the exact sheet Duration value; routeDuration can be rounded.
+  // The top summary must show calculated journey duration only.
+  // Required Time is the permit validity duration and must not be used here.
   const rawRouteDuration = show(fieldValue(dispatch, [
-    "duration", "Duration", "travelDuration", "Travel Duration",
-    "routeDuration", "Route Duration",
-    "requiredTime", "required_time", "Required Time"
+    "routeDuration", "Route Duration", "route_duration"
   ]));
   const routeDuration = formatDurationOnly(rawRouteDuration);
   const distanceLabel = distance ? `${distance} Kms${routeDuration ? ` (${routeDuration})` : ""}` : "—";
