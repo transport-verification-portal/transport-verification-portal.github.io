@@ -403,6 +403,19 @@ function permitQuantity(value) {
   if (!raw || /^(?:n\/?a|not available|-)$/i.test(raw)) return "N/A MT";
   return /\bMT\b/i.test(raw) ? raw : `${raw} MT`;
 }
+function remainingPermitQuantity(approvedValue, usedValue) {
+  const parseQty = value => {
+    const raw = show(value);
+    if (!raw || /^(?:n\/?a|not available|-)$/i.test(raw)) return NaN;
+    const numeric = Number(raw.replace(/,/g, "").replace(/\bMT\b/ig, "").trim());
+    return Number.isFinite(numeric) ? numeric : NaN;
+  };
+  const approved = parseQty(approvedValue);
+  const used = parseQty(usedValue);
+  if (!Number.isFinite(approved) || !Number.isFinite(used)) return "N/A MT";
+  const balance = approved - used;
+  return `${Number(balance.toFixed(3))} MT`;
+}
 function fieldValue(obj, names) {
   if (!obj) return "";
   const keys = Object.keys(obj);
@@ -818,10 +831,16 @@ const routeContent = dispatch.routeMapUrl
           "usedPermitQty","permitUsedQty","totalUsedPermitQty","usedQty","consumedPermitQty",
           "utilizedPermitQty","Total Used Permit Qty"
         ])),"gold"),
-        detailAlways("Remaining Balance Qty",permitQuantity(fieldValue(dispatch,[
-          "remainingBalanceQty","remainingPermitQty","permitBalanceQty","balancePermitQty",
-          "availablePermitQty","remainingQty","Remaining Balance Qty"
-        ])),"good")
+        detailAlways("Remaining Balance Qty",remainingPermitQuantity(
+          fieldValue(dispatch,[
+            "totalApprovedPermitQty","totalApprovedQty","approvedPermitQty","approvedQuantity",
+            "permitApprovedQty","totalPermitQty","Total Approved Permit Qty"
+          ]),
+          fieldValue(dispatch,[
+            "usedPermitQty","permitUsedQty","totalUsedPermitQty","usedQty","consumedPermitQty",
+            "utilizedPermitQty","Total Used Permit Qty"
+          ])
+        ),"good")
       ])}
       ${section("🏢","Lessee & Mine Details",[
         detail("Lessee / Applicant Name",dispatch.lesseeName,"lessee-name"),
