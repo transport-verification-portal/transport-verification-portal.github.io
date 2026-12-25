@@ -177,33 +177,16 @@ header{background:linear-gradient(112deg,#203f86 0%,#102a5b 100%);color:#fff;box
 .signlabel{font-size:11px;color:#526174;margin-top:4px}
 .disclaimer{display:none!important}
 .state{padding:35px 18px;text-align:center;font-size:14px;color:#526174;line-height:1.7}
-.status.valid{background:linear-gradient(112deg,#13834d 0%,#08613d 100%);border-color:#39a875}.status.expired{background:linear-gradient(112deg,#e77a08 0%,#c65a00 100%);border-color:#ef9b36}
-.status.unknown{background:linear-gradient(112deg,#64748b 0%,#475569 100%);border-color:#94a3b8}
-/* Dynamic dispatch status badge and timer — isolated UI overrides */
-.status.valid .pill{
-  background:#075c38;
-  color:#ecfdf5;
-  border:2px solid #22c55e;
-  box-sizing:border-box;
-}
-.status.expired .pill{
-  background:#873c08;
-  color:#fff7ed;
-  border:2px solid #fb923c;
-  box-sizing:border-box;
-}
-.status.valid .expiry{
-  background:#075c38;
-  border:1px solid #32a36d;
-  color:#ffffff;
-}
-.status.valid .expiry .pulse{background:#6ee7b7}
-.status.expired .expiry{
-  background:#873c08;
-  border:1px solid #ed963c;
-  color:#ffffff;
-}
-.status.expired .expiry .pulse{background:#fdba74}
+.status.valid{background:linear-gradient(112deg,#13834d 0%,#08613d 100%);border:1px solid rgba(255,255,255,.20);box-shadow:0 5px 14px rgba(5,95,55,.16)}
+.status.expired{background:linear-gradient(112deg,#e77a08 0%,#c65a00 100%);border:1px solid rgba(255,220,175,.32);box-shadow:0 5px 14px rgba(166,75,0,.18)}
+.status.unknown{background:linear-gradient(112deg,#64748b 0%,#475569 100%);border:1px solid #94a3b8}
+/* Softer status and timer styling to match the client's original appearance. */
+.status.valid .pill{background:rgba(255,255,255,.16);color:#fff;border:0;box-shadow:none}
+.status.expired .pill{background:rgba(255,225,185,.22);color:#fff;border:0;box-shadow:none}
+.status.valid .expiry{background:#075c38;border:0;color:#fff;box-shadow:0 2px 5px rgba(0,55,30,.14)}
+.status.valid .expiry .pulse{background:#86efac}
+.status.expired .expiry{background:#e64d18;border:0;color:#fff;box-shadow:0 2px 5px #8c310022}
+.status.expired .expiry .pulse{background:#ffb1a3}
 
 @media(max-width:760px){
   /* Match client mobile design: hide Active / Click to View badges, keep chevron visible. */
@@ -375,82 +358,6 @@ header{background:linear-gradient(112deg,#203f86 0%,#102a5b 100%);color:#fff;box
     color: #16834b !important;
   }
 }
-
-
-/* Client-reference refinement: detail rows only. No content or behaviour changes. */
-.section .detail {
-  align-items: center;
-  gap: 16px;
-  padding: 14px 2px;
-  font-size: 15px;
-  line-height: 1.5;
-}
-.section .detail .key {
-  flex: 1 1 44%;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 1.45;
-}
-.section .detail .val {
-  flex: 0 1 56%;
-  min-width: 0;
-  max-width: 56%;
-  font-size: 15px;
-  line-height: 1.5;
-  text-align: right;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-.section .detail.highlight .val,
-.section .detail.blue .val,
-.section .detail.yesno .val {
-  flex: 0 1 auto;
-  max-width: 56%;
-}
-
-@media (max-width: 760px) {
-  .section .panel {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-  .section .detail {
-    align-items: center;
-    gap: 12px;
-    padding: 14px 2px;
-    font-size: 15px;
-    line-height: 1.5;
-  }
-  .section .detail .key {
-    flex: 0 1 44%;
-    font-size: 15px;
-    line-height: 1.45;
-  }
-  .section .detail .val {
-    flex: 0 1 56%;
-    max-width: 56%;
-    font-size: 15px;
-    line-height: 1.5;
-    text-align: right;
-    overflow-wrap: anywhere;
-  }
-  .section .detail.highlight .val,
-  .section .detail.blue .val,
-  .section .detail.yesno .val {
-    display: inline-block;
-    width: auto;
-    max-width: 56%;
-    flex: 0 1 auto;
-    text-align: right;
-  }
-  .section .dispatch-time-group {
-    padding: 7px 10px;
-  }
-  .section .dispatch-time-group .detail {
-    gap: 10px;
-    padding: 13px 2px;
-  }
-}
-
 </style>
 </head>
 <body>
