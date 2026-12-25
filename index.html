@@ -595,60 +595,39 @@ function startExpiryTimer(dispatch) {
   const verifiedLabel = document.getElementById("dispatchVerifiedLabel");
   if (!el || !card) return;
 
-  // Calculate expiry from Dispatch Start Time + Required Time.
-  const startCandidates = [
-    dispatch.dispatchStartTime,
-    dispatch.dispatchDateTime,
-    dispatch.startTime,
-    dispatch["Dispatch Start Time"]
-  ];
-
-  let dispatchStart = NaN;
-  for (const candidate of startCandidates) {
-    dispatchStart = parseExpiryDate(candidate);
-    if (Number.isFinite(dispatchStart)) break;
-  }
+  // Travelling Date is the only permitted validity start point.
+  // Do not use Created At / Dispatch Date & Time / QR generation time here.
+  const travellingDate = fieldValue(dispatch, [
+    "travellingDate", "Travelling Date"
+  ]);
+  const validityStart = parseExpiryDate(travellingDate);
 
   const requiredTime = fieldValue(dispatch, [
     "requiredTime", "required_time", "Required Time"
   ]);
   const durationMs = parseDurationMilliseconds(requiredTime);
 
-  let expiry = Number.isFinite(dispatchStart) && Number.isFinite(durationMs)
-    ? dispatchStart + durationMs
+  // Expiry is always Travelling Date + Required Time.
+  // If either value is missing, do not silently fall back to a different date.
+  const expiry = Number.isFinite(validityStart) && Number.isFinite(durationMs)
+    ? validityStart + durationMs
     : NaN;
-
-  // Use an explicit expiry value only when start + required duration is unavailable.
-  if (!Number.isFinite(expiry)) {
-    const expiryCandidates = [
-      dispatch.dispatchExpiryTime,
-      dispatch.expiryTime,
-      dispatch.dispatchEndTime,
-      dispatch.expiryDateTime,
-      dispatch.permitExpiryTime,
-      dispatch.validUntil,
-      dispatch.validityEndTime,
-      dispatch["Dispatch Expiry Time"]
-    ];
-
-    for (const candidate of expiryCandidates) {
-      expiry = parseExpiryDate(candidate);
-      if (Number.isFinite(expiry)) break;
-    }
-  }
 
   const span = el.querySelector(".timer-text");
 
   const update = () => {
-    if (!Number.isFinite(expiry)) {
-      if (span) span.textContent = "⏱️ Expiry time unavailable";
+    if (!Number.isFinite(validityStart) || !Number.isFinite(expiry)) {
+      if (span) span.textContent = "⏱️ Validity time unavailable";
       return;
     }
 
-    const diff = expiry - Date.now();
+    const now = Date.now();
+    const untilStart = validityStart - now;
+    const diff = expiry - now;
     const isValid = diff > 0;
 
-    // The same expiry decision controls the heading, card and timer styling.
+    // Before Travelling Date, keep the dispatch Valid without starting
+    // the expiry countdown. At Travelling Date, begin the normal countdown.
     card.classList.remove("valid", "expired", "unknown");
     card.classList.add(isValid ? "valid" : "expired");
 
@@ -657,6 +636,13 @@ function startExpiryTimer(dispatch) {
     }
     if (verifiedLabel) {
       verifiedLabel.textContent = "✓ Digitally Verified Record";
+    }
+
+    if (untilStart > 0) {
+      if (span) {
+        span.textContent = `⏱️ Validity starts at ${formatPermitDateTime(travellingDate)}`;
+      }
+      return;
     }
 
     const abs = Math.abs(diff);
